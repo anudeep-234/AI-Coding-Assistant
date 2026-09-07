@@ -239,3 +239,42 @@ User Question:
 """
 
     return ask_gemini(prompt)
+# -----------------------------------------------------
+# AI Agent (auto-routes to the right tool)
+# -----------------------------------------------------
+
+def run_agent(code, user_request):
+    """
+    Looks at the user's request + code, decides which tool fits best,
+    runs it, and returns both the chosen action and the result.
+    """
+
+    routing_prompt = f"""
+You are a router for a coding assistant. Based on the user's request,
+choose EXACTLY ONE action from this list (respond with only the word):
+
+explain, debug, optimize, convert, review, complexity, tests
+
+User request: "{user_request}"
+
+Respond with only one word from the list above, nothing else.
+"""
+
+    action = ask_gemini(routing_prompt).strip().lower()
+
+    if "explain" in action:
+        return "explain", explain_code(code)
+    elif "debug" in action:
+        return "debug", debug_code(code)
+    elif "optimize" in action:
+        return "optimize", optimize_code(code)
+    elif "convert" in action:
+        return "convert", convert_code(code, user_request)
+    elif "review" in action:
+        return "review", review_code(code)
+    elif "complexity" in action:
+        return "complexity", analyze_complexity(code)
+    elif "tests" in action or "test" in action:
+        return "tests", generate_tests(code)
+    else:
+        return "chat", chat_with_ai(f"{user_request}\n\nCode:\n{code}")
